@@ -25,12 +25,11 @@ function decodeSerial(raw) {
     .replace(/^(?:1[sS]|[sS])/, "");
   if (!cleaned) return "";
 
-  const prefix = cleaned.length > 6 ? cleaned.slice(0, -6) : "";
   const last6 = cleaned.slice(-6);
   const decoded = parseInt(last6, 36);
-  if (Number.isNaN(decoded)) return cleaned;
+  if (Number.isNaN(decoded)) return "";
 
-  return `${prefix}${decoded}`;
+  return String(decoded);
 }
 
 function QrPatternSvg() {
