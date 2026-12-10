@@ -19,6 +19,20 @@ function playScanSound(type) {
   }
 }
 
+function decodeSerial(raw) {
+  const cleaned = String(raw || "")
+    .trim()
+    .replace(/^(?:1[sS]|[sS])/, "");
+  if (!cleaned) return "";
+
+  const prefix = cleaned.length > 6 ? cleaned.slice(0, -6) : "";
+  const last6 = cleaned.slice(-6);
+  const decoded = parseInt(last6, 36);
+  if (Number.isNaN(decoded)) return cleaned;
+
+  return `${prefix}${decoded}`;
+}
+
 function QrPatternSvg() {
   return (
     <svg
@@ -522,7 +536,7 @@ export default function Home() {
     e.preventDefault();
     setZdmcError("");
 
-    const trimmed = zdmcValue.trim().replace(/^[sS]/, "");
+    const trimmed = decodeSerial(zdmcValue);
     if (!trimmed) {
       setZdmcError("Ingresa o escanea un serial para consultar.");
       return;
