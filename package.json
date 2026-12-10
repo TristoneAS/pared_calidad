@@ -5,10 +5,11 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
+    "start": "next start -p 3040",
     "lint": "eslint"
   },
   "dependencies": {
+    "mysql2": "^3.26.6",
     "next": "16.5.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
