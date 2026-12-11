@@ -281,6 +281,7 @@ function renderResultContent(result, verifiedSet = new Set()) {
 }
 
 export default function Home() {
+  const [theme, setTheme] = useState("dark");
   const [loginMode, setLoginMode] = useState("operador");
   const [empIdLogin, setEmpIdLogin] = useState("");
   const [username, setUsername] = useState("");
@@ -675,8 +676,37 @@ export default function Home() {
     }
   };
 
+  const toggleTheme = () => {
+    setTheme((prev) => {
+      const next = prev === "dark" ? "light" : "dark";
+      try {
+        localStorage.setItem("pared_calidad_theme", next);
+      } catch {
+        // Ignorar
+      }
+      return next;
+    });
+  };
+
+  const logoSrc =
+    theme === "light" ? "/tristone_logo_head2.png" : "/tristone_logo_head.png";
+
   return (
-    <div className={styles.wrapper}>
+    <div className={styles.wrapper} data-theme={theme}>
+      {!sessionUser && (
+        <div className={styles.floatingThemeToggle}>
+          <button
+            type="button"
+            className={styles.themeToggleBtn}
+            onClick={toggleTheme}
+            aria-label={
+              theme === "dark" ? "Cambiar a fondo claro" : "Cambiar a fondo oscuro"
+            }
+          >
+            {theme === "dark" ? "☀ Claro" : "☾ Oscuro"}
+          </button>
+        </div>
+      )}
       {/* Adornos de fondo: cuadrícula y escáneres lectores QR */}
       <div className={styles.bgDecor} aria-hidden="true">
         <div className={styles.gridOverlay} />
@@ -705,7 +735,7 @@ export default function Home() {
           <div className={styles.brandHeader}>
             <div className={styles.logoBox}>
               <Image
-                src="/tristone_logo_head.png"
+                src={logoSrc}
                 alt="Logo Tristone"
                 fill
                 sizes="190px"
@@ -911,7 +941,7 @@ export default function Home() {
           <header className={styles.topBar}>
             <div className={styles.topBarBrand}>
               <Image
-                src="/tristone_logo_head.png"
+                src={logoSrc}
                 alt="Logo Tristone"
                 width={86}
                 height={50}
@@ -925,6 +955,18 @@ export default function Home() {
             </div>
 
             <div className={styles.userSection}>
+              <button
+                type="button"
+                className={styles.themeToggleBtn}
+                onClick={toggleTheme}
+                aria-label={
+                  theme === "dark"
+                    ? "Cambiar a fondo claro"
+                    : "Cambiar a fondo oscuro"
+                }
+              >
+                {theme === "dark" ? "☀ Claro" : "☾ Oscuro"}
+              </button>
               <span className={styles.userChip}>{sessionUser.username}</span>
               <button
                 type="button"

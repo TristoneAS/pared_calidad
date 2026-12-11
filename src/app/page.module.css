@@ -1154,6 +1154,225 @@
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
 }
 
+/* Botón de cambio de tema (Claro / Oscuro) */
+.floatingThemeToggle {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 20;
+}
+
+.themeToggleBtn {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(15, 23, 42, 0.78);
+  backdrop-filter: blur(12px);
+  color: #e2e8f0;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background 0.18s, border-color 0.18s, color 0.18s;
+}
+
+.themeToggleBtn:hover {
+  border-color: #38bdf8;
+}
+
+/* Tema Claro */
+.wrapper[data-theme="light"] {
+  background:
+    radial-gradient(circle at 18% 20%, rgba(0, 102, 179, 0.14), transparent 45%),
+    radial-gradient(circle at 82% 80%, rgba(245, 166, 35, 0.14), transparent 42%),
+    #f1f5f9;
+  color: #0f172a;
+}
+
+.wrapper[data-theme="light"] .gridOverlay {
+  background-image:
+    linear-gradient(rgba(15, 23, 42, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(15, 23, 42, 0.06) 1px, transparent 1px);
+}
+
+.wrapper[data-theme="light"] .scannerFrameLeft {
+  color: #0284c7;
+  opacity: 0.16;
+}
+
+.wrapper[data-theme="light"] .scannerFrameRight {
+  color: #d97706;
+  opacity: 0.14;
+}
+
+.wrapper[data-theme="light"] .loginCard,
+.wrapper[data-theme="light"] .topBar,
+.wrapper[data-theme="light"] .scanCard,
+.wrapper[data-theme="light"] .adminNav {
+  background: rgba(255, 255, 255, 0.88);
+  border-color: rgba(15, 23, 42, 0.12);
+  box-shadow: 0 18px 40px -15px rgba(15, 23, 42, 0.14);
+}
+
+.wrapper[data-theme="light"] .title,
+.wrapper[data-theme="light"] .topBarTitle,
+.wrapper[data-theme="light"] .scanTitle,
+.wrapper[data-theme="light"] .modalTitle,
+.wrapper[data-theme="light"] .userRowName,
+.wrapper[data-theme="light"] .kvValue,
+.wrapper[data-theme="light"] .mobileDmcCode,
+.wrapper[data-theme="light"] .mobileMetaVal {
+  color: #0f172a;
+}
+
+.wrapper[data-theme="light"] .subtitle,
+.wrapper[data-theme="light"] .topBarSub,
+.wrapper[data-theme="light"] .scanDesc,
+.wrapper[data-theme="light"] .label,
+.wrapper[data-theme="light"] .footerNote,
+.wrapper[data-theme="light"] .dbBadge,
+.wrapper[data-theme="light"] .kvKey,
+.wrapper[data-theme="light"] .mobileMetaLabel {
+  color: #475569;
+}
+
+.wrapper[data-theme="light"] .badge {
+  background: rgba(0, 102, 179, 0.1);
+  border-color: rgba(0, 102, 179, 0.22);
+  color: #0369a1;
+}
+
+.wrapper[data-theme="light"] .modeSwitch {
+  background: #e2e8f0;
+  border-color: rgba(15, 23, 42, 0.08);
+}
+
+.wrapper[data-theme="light"] .modeBtn,
+.wrapper[data-theme="light"] .navBtn {
+  color: #475569;
+}
+
+.wrapper[data-theme="light"] .modeBtnActive,
+.wrapper[data-theme="light"] .navBtnActive {
+  color: #ffffff;
+}
+
+.wrapper[data-theme="light"] .input,
+.wrapper[data-theme="light"] .zdmcInput,
+.wrapper[data-theme="light"] .qrVerifyInput {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+.wrapper[data-theme="light"] .input:focus,
+.wrapper[data-theme="light"] .zdmcInput:focus,
+.wrapper[data-theme="light"] .qrVerifyInput:focus {
+  background: #ffffff;
+  border-color: #0284c7;
+}
+
+.wrapper[data-theme="light"] .themeToggleBtn,
+.wrapper[data-theme="light"] .logoutBtn,
+.wrapper[data-theme="light"] .closeBtn {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  color: #1e293b;
+}
+
+.wrapper[data-theme="light"] .userChip {
+  background: rgba(2, 132, 199, 0.1);
+  border-color: rgba(2, 132, 199, 0.25);
+  color: #0369a1;
+}
+
+.wrapper[data-theme="light"] .modal {
+  background: #ffffff;
+  border-color: #cbd5e1;
+}
+
+.wrapper[data-theme="light"] .modalHeader,
+.wrapper[data-theme="light"] .modalFooter {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+.wrapper[data-theme="light"] .modalQueryBadge,
+.wrapper[data-theme="light"] .userRowId {
+  color: #0369a1;
+}
+
+.wrapper[data-theme="light"] .qrVerifyBox,
+.wrapper[data-theme="light"] .kvItem,
+.wrapper[data-theme="light"] .mobileDmcCard,
+.wrapper[data-theme="light"] .userRow,
+.wrapper[data-theme="light"] .rawDetails {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+.wrapper[data-theme="light"] .rawPre {
+  color: #1e293b;
+}
+
+.wrapper[data-theme="light"] .resultTable th {
+  background: #f1f5f9;
+  color: #475569;
+  border-bottom-color: #cbd5e1;
+}
+
+.wrapper[data-theme="light"] .resultTable td {
+  color: #0f172a;
+  border-bottom-color: #e2e8f0;
+}
+
+.wrapper[data-theme="light"] .rowMatched,
+.wrapper[data-theme="light"] .mobileCardMatched {
+  background: rgba(16, 185, 129, 0.2) !important;
+  border-color: #10b981 !important;
+}
+
+.wrapper[data-theme="light"] .rowMatched td,
+.wrapper[data-theme="light"] .mobileCardMatched .mobileDmcCode,
+.wrapper[data-theme="light"] .mobileCardMatched .mobileMetaVal {
+  color: #064e3b !important;
+}
+
+.wrapper[data-theme="light"] .mobileCardMatched .mobileMetaLabel {
+  color: #047857 !important;
+}
+
+.wrapper[data-theme="light"] .statusTagMatched {
+  background: rgba(16, 185, 129, 0.2);
+  color: #047857;
+}
+
+.wrapper[data-theme="light"] .qrFeedbackSuccess {
+  background: rgba(16, 185, 129, 0.16);
+  color: #065f46;
+}
+
+.wrapper[data-theme="light"] .qrFeedbackError,
+.wrapper[data-theme="light"] .errorBox {
+  background: rgba(239, 68, 68, 0.1);
+  color: #b91c1c;
+}
+
+.wrapper[data-theme="light"] .employeePreview {
+  background: rgba(16, 185, 129, 0.14);
+}
+
+.wrapper[data-theme="light"] .employeePreviewName {
+  color: #064e3b;
+}
+
+.wrapper[data-theme="light"] .employeePreviewId {
+  color: #047857;
+}
+
 @media (max-width: 768px) {
   .wrapper {
     padding: 12px;
