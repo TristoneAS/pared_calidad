@@ -2,6 +2,20 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import LightModeIcon from "@mui/icons-material/LightMode";
+import DarkModeIcon from "@mui/icons-material/DarkMode";
+import BadgeIcon from "@mui/icons-material/Badge";
+import AdminPanelSettingsIcon from "@mui/icons-material/AdminPanelSettings";
+import PersonIcon from "@mui/icons-material/Person";
+import LockIcon from "@mui/icons-material/Lock";
+import VisibilityIcon from "@mui/icons-material/Visibility";
+import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
+import QrCodeScannerIcon from "@mui/icons-material/QrCodeScanner";
+import PersonAddIcon from "@mui/icons-material/PersonAdd";
+import CheckIcon from "@mui/icons-material/Check";
+import LogoutIcon from "@mui/icons-material/Logout";
+import SearchIcon from "@mui/icons-material/Search";
+import DeleteIcon from "@mui/icons-material/Delete";
 import styles from "./page.module.css";
 
 function playScanSound(type) {
@@ -117,13 +131,21 @@ function renderResultContent(result, verifiedSet = new Set()) {
       (item) => item && typeof item === "object" && !Array.isArray(item),
     );
     if (firstObj) {
-      const columns = Array.from(
+      const HIDDEN_TABLE_COLS = new Set([
+        "WERKS",
+        "EMPID",
+        "EXIVD",
+        "DMC_DATE",
+        "DMC_TIME",
+      ]);
+      const allColumns = Array.from(
         new Set(
           result.flatMap((row) =>
             row && typeof row === "object" ? Object.keys(row) : [],
           ),
         ),
       );
+      const columns = allColumns.filter((col) => !HIDDEN_TABLE_COLS.has(col));
       const hasDmcCode = columns.includes("DMC_CODE");
       return (
         <>
@@ -141,7 +163,9 @@ function renderResultContent(result, verifiedSet = new Set()) {
                 {result.map((row, idx) => {
                   const dmcCode =
                     row?.DMC_CODE != null ? String(row.DMC_CODE).trim() : "";
-                  const isMatched = Boolean(dmcCode && verifiedSet.has(dmcCode));
+                  const isMatched = Boolean(
+                    dmcCode && verifiedSet.has(dmcCode),
+                  );
                   return (
                     <tr
                       key={idx}
@@ -196,28 +220,36 @@ function renderResultContent(result, verifiedSet = new Set()) {
                     </span>
                     {hasDmcCode &&
                       (isMatched ? (
-                        <span className={styles.statusTagMatched}>✓ Existe</span>
+                        <span className={styles.statusTagMatched}>
+                          ✓ Existe
+                        </span>
                       ) : (
-                        <span className={styles.statusTagPending}>Pendiente</span>
+                        <span className={styles.statusTagPending}>
+                          Pendiente
+                        </span>
                       ))}
                   </div>
-                  <div className={styles.mobileCardMeta}>
-                    {otherCols.map((col) => {
-                      const val = row?.[col];
-                      return (
-                        <div key={col} className={styles.mobileMetaItem}>
-                          <span className={styles.mobileMetaLabel}>{col}</span>
-                          <span className={styles.mobileMetaVal}>
-                            {val === null || val === undefined
-                              ? "—"
-                              : typeof val === "object"
-                                ? JSON.stringify(val)
-                                : String(val)}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
+                  {otherCols.length > 0 && (
+                    <div className={styles.mobileCardMeta}>
+                      {otherCols.map((col) => {
+                        const val = row?.[col];
+                        return (
+                          <div key={col} className={styles.mobileMetaItem}>
+                            <span className={styles.mobileMetaLabel}>
+                              {col}
+                            </span>
+                            <span className={styles.mobileMetaVal}>
+                              {val === null || val === undefined
+                                ? "—"
+                                : typeof val === "object"
+                                  ? JSON.stringify(val)
+                                  : String(val)}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -243,7 +275,11 @@ function renderResultContent(result, verifiedSet = new Set()) {
       return <p className={styles.kvValue}>Objeto vacío.</p>;
     }
 
-    const scalarEntries = entries.filter(([, value]) => !Array.isArray(value));
+    const HIDDEN_SUMMARY_KEYS = new Set(["transaction", "table", "plant"]);
+    const scalarEntries = entries.filter(
+      ([key, value]) =>
+        !Array.isArray(value) && !HIDDEN_SUMMARY_KEYS.has(key.toLowerCase()),
+    );
     const arrayEntries = entries.filter(([, value]) => Array.isArray(value));
 
     return (
@@ -266,12 +302,14 @@ function renderResultContent(result, verifiedSet = new Set()) {
         )}
 
         {arrayEntries.map(([key, arr]) => (
-          <div key={key}>
-            <div className={styles.kvKey} style={{ marginBottom: "8px" }}>
-              {key} ({arr.length})
+          <details key={key} className={styles.dmcAccordion}>
+            <summary className={styles.dmcAccordionSummary}>
+              <span>Ver códigos DMC ({arr.length})</span>
+            </summary>
+            <div className={styles.dmcAccordionContent}>
+              {renderResultContent(arr, verifiedSet)}
             </div>
-            {renderResultContent(arr, verifiedSet)}
-          </div>
+          </details>
         ))}
       </>
     );
@@ -362,13 +400,31 @@ export default function Home() {
 
   useEffect(() => {
     if (!modalOpen) return;
+
     const handleKeyDown = (e) => {
       if (e.key === "Escape") {
         setModalOpen(false);
+        return;
+      }
+      if (
+        e.key === "F5" ||
+        ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "r")
+      ) {
+        e.preventDefault();
       }
     };
+
+    const handleBeforeUnload = (e) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+    };
   }, [modalOpen]);
 
   const loadUsuarios = async () => {
@@ -431,7 +487,9 @@ export default function Home() {
         setEmpSearchError(payload?.error || "No se pudo agregar el usuario.");
         return;
       }
-      setUserSaveMsg(`Usuario ${empFound.emp_nombre} (${empFound.emp_id}) agregado.`);
+      setUserSaveMsg(
+        `Usuario ${empFound.emp_nombre} (${empFound.emp_id}) agregado.`,
+      );
       setEmpFound(null);
       setEmpSearchId("");
       loadUsuarios();
@@ -444,9 +502,12 @@ export default function Home() {
 
   const handleDeleteUsuario = async (empId) => {
     try {
-      const res = await fetch(`/api/usuarios?emp_id=${encodeURIComponent(empId)}`, {
-        method: "DELETE",
-      });
+      const res = await fetch(
+        `/api/usuarios?emp_id=${encodeURIComponent(empId)}`,
+        {
+          method: "DELETE",
+        },
+      );
       if (res.ok) {
         setUsersList((prev) => prev.filter((u) => u.emp_id !== empId));
       }
@@ -489,6 +550,12 @@ export default function Home() {
         setAuthError(
           payload?.error || "Credenciales inválidas o error de autenticación.",
         );
+        if (loginMode === "operador") {
+          setEmpIdLogin("");
+          setTimeout(() => {
+            empIdLoginRef.current?.focus();
+          }, 30);
+        }
         return;
       }
 
@@ -536,9 +603,24 @@ export default function Home() {
     e.preventDefault();
     setZdmcError("");
 
-    const trimmed = decodeSerial(zdmcValue);
-    if (!trimmed) {
+    const raw = zdmcValue.trim();
+    if (!raw) {
       setZdmcError("Ingresa o escanea un serial para consultar.");
+      return;
+    }
+
+    if (!/^(?:1[sS]|[sS])/.test(raw)) {
+      playScanSound("error");
+      setZdmcError("Ese no es un serial válido");
+      setZdmcValue("");
+      return;
+    }
+
+    const trimmed = decodeSerial(raw);
+    if (!trimmed) {
+      playScanSound("error");
+      setZdmcError("Ese no es un serial válido.");
+      setZdmcValue("");
       return;
     }
 
@@ -569,7 +651,7 @@ export default function Home() {
         : [];
       const totalRecords = Array.isArray(resultData?.data)
         ? resultData.data.length
-        : payload?.savedCount ?? 0;
+        : (payload?.savedCount ?? 0);
 
       setLastQuery(trimmed);
       setModalData(resultData);
@@ -600,8 +682,15 @@ export default function Home() {
     }
   };
 
+  const totalModalRecords = Array.isArray(modalData?.data)
+    ? modalData.data.length
+    : savedCount;
+  const isBoxComplete =
+    totalModalRecords > 0 && verifiedCodes.length >= totalModalRecords;
+
   const handleVerifyQr = async (e) => {
     e.preventDefault();
+    if (isBoxComplete) return;
     const scanned = qrInput.trim();
     if (!scanned) return;
 
@@ -693,20 +782,70 @@ export default function Home() {
 
   return (
     <div className={styles.wrapper} data-theme={theme}>
-      {!sessionUser && (
-        <div className={styles.floatingThemeToggle}>
+      <div className={styles.floatingThemeToggle}>
+        {!sessionUser ? (
+          <>
+            <button
+              type="button"
+              className={`${styles.themeToggleBtn} ${loginMode === "operador" ? styles.iconBtnActive : ""}`}
+              onClick={() => {
+                setLoginMode("operador");
+                setAuthError("");
+              }}
+              title="Ingreso Empleado (emp_id)"
+              aria-label="Ingreso Empleado"
+            >
+              <BadgeIcon fontSize="small" />
+            </button>
+            <button
+              type="button"
+              className={`${styles.themeToggleBtn} ${loginMode === "admin" ? styles.iconBtnActive : ""}`}
+              onClick={() => {
+                setLoginMode("admin");
+                setAuthError("");
+              }}
+              title="Ingreso Administrador"
+              aria-label="Ingreso Administrador"
+            >
+              <AdminPanelSettingsIcon fontSize="small" />
+            </button>
+          </>
+        ) : (
+          <span className={styles.userChip}>{sessionUser.username}</span>
+        )}
+        <button
+          type="button"
+          className={styles.themeToggleBtn}
+          onClick={toggleTheme}
+          title={
+            theme === "dark"
+              ? "Cambiar a fondo claro"
+              : "Cambiar a fondo oscuro"
+          }
+          aria-label={
+            theme === "dark"
+              ? "Cambiar a fondo claro"
+              : "Cambiar a fondo oscuro"
+          }
+        >
+          {theme === "dark" ? (
+            <LightModeIcon fontSize="small" />
+          ) : (
+            <DarkModeIcon fontSize="small" />
+          )}
+        </button>
+        {sessionUser && (
           <button
             type="button"
             className={styles.themeToggleBtn}
-            onClick={toggleTheme}
-            aria-label={
-              theme === "dark" ? "Cambiar a fondo claro" : "Cambiar a fondo oscuro"
-            }
+            onClick={handleLogout}
+            title="Cerrar sesión"
+            aria-label="Cerrar sesión"
           >
-            {theme === "dark" ? "☀ Claro" : "☾ Oscuro"}
+            <LogoutIcon fontSize="small" />
           </button>
-        </div>
-      )}
+        )}
+      </div>
       {/* Adornos de fondo: cuadrícula y escáneres lectores QR */}
       <div className={styles.bgDecor} aria-hidden="true">
         <div className={styles.gridOverlay} />
@@ -747,55 +886,17 @@ export default function Home() {
               <span className={styles.pulseDot} />
               Sistema QR · Calidad
             </span>
-            <h1 className={styles.title}>Pared de Calidad</h1>
-          </div>
-
-          <div className={styles.modeSwitch} role="tablist" aria-label="Tipo de ingreso">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={loginMode === "operador"}
-              className={`${styles.modeBtn} ${loginMode === "operador" ? styles.modeBtnActive : ""}`}
-              onClick={() => {
-                setLoginMode("operador");
-                setAuthError("");
-              }}
-            >
-              Operador (emp_id)
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={loginMode === "admin"}
-              className={`${styles.modeBtn} ${loginMode === "admin" ? styles.modeBtnActive : ""}`}
-              onClick={() => {
-                setLoginMode("admin");
-                setAuthError("");
-              }}
-            >
-              Administrador
-            </button>
+            <h1 className={styles.title}>
+              {loginMode === "admin" ? "Administrador" : "Pared de Calidad"}
+            </h1>
           </div>
 
           <form className={styles.form} onSubmit={handleLogin}>
             {loginMode === "operador" ? (
               <div className={styles.fieldGroup}>
-                <label className={styles.label} htmlFor="emp_id_login">
-                  Número de empleado (emp_id)
-                </label>
                 <div className={styles.inputWrap}>
                   <span className={styles.inputIcon} aria-hidden="true">
-                    <svg
-                      width="18"
-                      height="18"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                    >
-                      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                      <circle cx="12" cy="7" r="4" />
-                    </svg>
+                    <BadgeIcon fontSize="small" />
                   </span>
                   <input
                     ref={empIdLoginRef}
@@ -804,9 +905,11 @@ export default function Home() {
                     inputMode="numeric"
                     pattern="[0-9]*"
                     className={styles.input}
-                    placeholder="Escanea o ingresa tu emp_id"
+                    placeholder="Ingresa tu numero de empleado"
                     value={empIdLogin}
-                    onChange={(e) => setEmpIdLogin(e.target.value.replace(/\D/g, ""))}
+                    onChange={(e) =>
+                      setEmpIdLogin(e.target.value.replace(/\D/g, ""))
+                    }
                     autoFocus
                     required
                   />
@@ -820,17 +923,7 @@ export default function Home() {
                   </label>
                   <div className={styles.inputWrap}>
                     <span className={styles.inputIcon} aria-hidden="true">
-                      <svg
-                        width="18"
-                        height="18"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                      >
-                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                        <circle cx="12" cy="7" r="4" />
-                      </svg>
+                      <PersonIcon fontSize="small" />
                     </span>
                     <input
                       id="username"
@@ -852,17 +945,7 @@ export default function Home() {
                   </label>
                   <div className={styles.inputWrap}>
                     <span className={styles.inputIcon} aria-hidden="true">
-                      <svg
-                        width="18"
-                        height="18"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                      >
-                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                      </svg>
+                      <LockIcon fontSize="small" />
                     </span>
                     <input
                       id="password"
@@ -879,34 +962,15 @@ export default function Home() {
                       className={styles.togglePassBtn}
                       onClick={() => setShowPassword((prev) => !prev)}
                       aria-label={
-                        showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
+                        showPassword
+                          ? "Ocultar contraseña"
+                          : "Mostrar contraseña"
                       }
                     >
                       {showPassword ? (
-                        <svg
-                          width="18"
-                          height="18"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                        >
-                          <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
-                          <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
-                          <line x1="1" y1="1" x2="23" y2="23" />
-                        </svg>
+                        <VisibilityOffIcon fontSize="small" />
                       ) : (
-                        <svg
-                          width="18"
-                          height="18"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                        >
-                          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                          <circle cx="12" cy="12" r="3" />
-                        </svg>
+                        <VisibilityIcon fontSize="small" />
                       )}
                     </button>
                   </div>
@@ -953,29 +1017,6 @@ export default function Home() {
                 <div className={styles.topBarSub}>Módulo de Consulta ZDMC</div>
               </div>
             </div>
-
-            <div className={styles.userSection}>
-              <button
-                type="button"
-                className={styles.themeToggleBtn}
-                onClick={toggleTheme}
-                aria-label={
-                  theme === "dark"
-                    ? "Cambiar a fondo claro"
-                    : "Cambiar a fondo oscuro"
-                }
-              >
-                {theme === "dark" ? "☀ Claro" : "☾ Oscuro"}
-              </button>
-              <span className={styles.userChip}>{sessionUser.username}</span>
-              <button
-                type="button"
-                className={styles.logoutBtn}
-                onClick={handleLogout}
-              >
-                Cerrar sesión
-              </button>
-            </div>
           </header>
 
           {sessionUser.role === "admin" && (
@@ -1002,101 +1043,103 @@ export default function Home() {
 
           {sessionUser.role === "admin" && adminTab === "usuarios" ? (
             <section className={styles.scanCard}>
-              <div className={styles.scanHeader}>
-                <div className={styles.scanIconBadge} aria-hidden="true">
-                  <svg
-                    width="24"
-                    height="24"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                  >
-                    <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                    <circle cx="8.5" cy="7" r="4" />
-                    <line x1="20" y1="8" x2="20" y2="14" />
-                    <line x1="23" y1="11" x2="17" y2="11" />
-                  </svg>
+              <div className={styles.compactHeader}>
+                <div className={styles.compactIconBadge} aria-hidden="true">
+                  <PersonAddIcon fontSize="small" />
                 </div>
-                <div>
-                  <h2 className={styles.scanTitle}>Gestión de Usuarios</h2>
-                  <p className={styles.scanDesc}>
-                    Busca por emp_id en la tabla empleados y agrégalos para permitir su ingreso.
-                  </p>
-                </div>
+                <h2 className={styles.compactTitle}>Usuarios</h2>
+                <span className={styles.countPill}>{usersList.length}</span>
               </div>
 
-              <form className={styles.zdmcForm} onSubmit={handleSearchEmpleado}>
+              <form
+                className={styles.inlineSearchForm}
+                onSubmit={handleSearchEmpleado}
+              >
                 <input
-                  type="text"
-                  className={styles.zdmcInput}
-                  placeholder="Ingresa el emp_id del empleado..."
+                  type="tel"
+                  inputMode="numeric"
+                  className={styles.inlineSearchInput}
+                  placeholder="# Empleado (emp_id)"
                   value={empSearchId}
-                  onChange={(e) => setEmpSearchId(e.target.value)}
+                  onChange={(e) =>
+                    setEmpSearchId(e.target.value.replace(/\D/g, ""))
+                  }
                   disabled={empSearchLoading}
                 />
                 <button
                   type="submit"
-                  className={styles.zdmcBtn}
+                  className={styles.inlineIconBtn}
                   disabled={empSearchLoading}
+                  title="Buscar empleado"
+                  aria-label="Buscar empleado"
                 >
-                  {empSearchLoading ? "Buscando..." : "Buscar"}
+                  {empSearchLoading ? (
+                    <span className={styles.spinner} />
+                  ) : (
+                    <SearchIcon fontSize="small" />
+                  )}
                 </button>
               </form>
 
               {empSearchError && (
-                <div className={styles.errorBox} style={{ marginTop: "14px" }}>
+                <div className={styles.errorBox} style={{ marginTop: "10px" }}>
                   {empSearchError}
                 </div>
               )}
 
               {userSaveMsg && (
-                <div className={styles.qrFeedbackSuccess} style={{ marginTop: "14px" }}>
+                <div
+                  className={styles.qrFeedbackSuccess}
+                  style={{ marginTop: "10px" }}
+                >
                   {userSaveMsg}
                 </div>
               )}
 
               {empFound && (
                 <div className={styles.employeePreview}>
-                  <div>
+                  <div className={styles.userRowInfo}>
                     <div className={styles.employeePreviewName}>
                       {empFound.emp_nombre}
                     </div>
                     <div className={styles.employeePreviewId}>
-                      emp_id: {empFound.emp_id}
+                      #{empFound.emp_id}
                     </div>
                   </div>
                   <button
                     type="button"
-                    className={styles.qrVerifyBtn}
+                    className={styles.addIconBtn}
                     onClick={handleAddUsuario}
+                    title="Agregar usuario"
+                    aria-label="Agregar usuario"
                   >
-                    Agregar usuario
+                    <PersonAddIcon fontSize="small" />
                   </button>
                 </div>
               )}
 
               <div className={styles.usersList}>
-                <div className={styles.kvKey}>
-                  Usuarios registrados ({usersList.length})
-                </div>
                 {usersLoading ? (
-                  <p className={styles.subtitle}>Cargando usuarios...</p>
+                  <p className={styles.subtitle}>Cargando...</p>
                 ) : usersList.length === 0 ? (
-                  <p className={styles.subtitle}>No hay usuarios registrados todavía.</p>
+                  <p className={styles.subtitle}>Sin usuarios registrados.</p>
                 ) : (
                   usersList.map((u) => (
                     <div key={u.emp_id} className={styles.userRow}>
                       <div className={styles.userRowInfo}>
-                        <span className={styles.userRowName}>{u.emp_nombre}</span>
-                        <span className={styles.userRowId}>emp_id: {u.emp_id}</span>
+                        <span className={styles.userRowName}>
+                          {u.emp_nombre}
+                        </span>
+                        <span className={styles.userRowId}>#{u.emp_id}</span>
                       </div>
                       <button
                         type="button"
-                        className={styles.deleteUserBtn}
+                        className={styles.deleteIconBtn}
                         onClick={() => handleDeleteUsuario(u.emp_id)}
+                        title="Eliminar usuario"
+                        aria-label={`Eliminar a ${u.emp_nombre}`}
                       >
-                        Eliminar
+                        <DeleteIcon fontSize="small" />
                       </button>
                     </div>
                   ))
@@ -1104,66 +1147,54 @@ export default function Home() {
               </div>
             </section>
           ) : (
-          <section className={styles.scanCard}>
-            <div className={styles.scanHeader}>
-              <div className={styles.scanIconBadge} aria-hidden="true">
-                <svg
-                  width="26"
-                  height="26"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
+            <section className={styles.scanCard}>
+              <div className={styles.scanHeader}>
+                <div className={styles.scanIconBadge} aria-hidden="true">
+                  <QrCodeScannerIcon />
+                </div>
+                <div>
+                  <h2 className={styles.scanTitle}>Consulta ZDMC</h2>
+                  <p className={styles.scanDesc}>
+                    Escanea el serial o ingresa el dato manualmente y presiona
+                    Enter.
+                  </p>
+                </div>
+              </div>
+
+              <form className={styles.zdmcForm} onSubmit={handleConsultaZDMC}>
+                <input
+                  ref={zdmcInputRef}
+                  type="text"
+                  inputMode="none"
+                  className={styles.zdmcInput}
+                  placeholder="Escanea o escribe el serial ZDMC..."
+                  value={zdmcValue}
+                  onChange={(e) => setZdmcValue(e.target.value)}
+                  disabled={zdmcLoading}
+                  autoFocus
+                />
+                <button
+                  type="submit"
+                  className={styles.zdmcBtn}
+                  disabled={zdmcLoading}
                 >
-                  <path d="M3 7V5a2 2 0 0 1 2-2h2" />
-                  <path d="M17 3h2a2 2 0 0 1 2 2v2" />
-                  <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
-                  <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
-                  <line x1="4" y1="12" x2="20" y2="12" />
-                </svg>
-              </div>
-              <div>
-                <h2 className={styles.scanTitle}>Consulta ZDMC</h2>
-                <p className={styles.scanDesc}>
-                  Escanea el serial o ingresa el dato manualmente y presiona
-                  Enter.
-                </p>
-              </div>
-            </div>
+                  {zdmcLoading ? (
+                    <>
+                      <span className={styles.spinner} />
+                      Consultando...
+                    </>
+                  ) : (
+                    "Consultar"
+                  )}
+                </button>
+              </form>
 
-            <form className={styles.zdmcForm} onSubmit={handleConsultaZDMC}>
-              <input
-                ref={zdmcInputRef}
-                type="text"
-                className={styles.zdmcInput}
-                placeholder="Escanea o escribe el serial ZDMC..."
-                value={zdmcValue}
-                onChange={(e) => setZdmcValue(e.target.value)}
-                disabled={zdmcLoading}
-                autoFocus
-              />
-              <button
-                type="submit"
-                className={styles.zdmcBtn}
-                disabled={zdmcLoading}
-              >
-                {zdmcLoading ? (
-                  <>
-                    <span className={styles.spinner} />
-                    Consultando...
-                  </>
-                ) : (
-                  "Consultar"
-                )}
-              </button>
-            </form>
-
-            {zdmcError && (
-              <div className={styles.errorBox} style={{ marginTop: "16px" }}>
-                {zdmcError}
-              </div>
-            )}
-          </section>
+              {zdmcError && (
+                <div className={styles.errorBox} style={{ marginTop: "16px" }}>
+                  {zdmcError}
+                </div>
+              )}
+            </section>
           )}
         </main>
       )}
@@ -1178,37 +1209,14 @@ export default function Home() {
           onClick={() => setModalOpen(false)}
         >
           <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
-            <div className={styles.modalHeader}>
-              <div>
-                <h3 id="zdmc-modal-title" className={styles.modalTitle}>
-                  Resultados Consulta ZDMC
-                </h3>
-                {lastQuery && (
-                  <span className={styles.modalQueryBadge}>
-                    Serial: {lastQuery}
-                  </span>
-                )}
-              </div>
-              <button
-                type="button"
-                className={styles.closeBtn}
-                onClick={() => setModalOpen(false)}
-                aria-label="Cerrar modal"
-              >
-                ×
-              </button>
-            </div>
-
             <div className={styles.modalBody}>
               <div className={styles.qrVerifyBox}>
                 <div className={styles.qrStatusBar}>
-                  <span className={styles.dbBadge}>
-                    {dbError
-                      ? `Aviso BD: ${dbError}`
-                      : savedCount > 0
-                        ? `Guardado en pared_calidad.zdmc_registros (${savedCount} registros)`
-                        : "Base de datos: pared_calidad"}
-                  </span>
+                  {dbError ? (
+                    <span className={styles.dbBadge}>Aviso BD: {dbError}</span>
+                  ) : (
+                    <span />
+                  )}
                   <span className={styles.progressBadge}>
                     Verificados: {verifiedCodes.length} /{" "}
                     {Array.isArray(modalData?.data)
@@ -1217,24 +1225,31 @@ export default function Home() {
                   </span>
                 </div>
 
-                <form className={styles.qrVerifyForm} onSubmit={handleVerifyQr}>
-                  <input
-                    ref={qrInputRef}
-                    type="text"
-                    className={styles.qrVerifyInput}
-                    placeholder="Escanea el QR para validar contra DMC_CODE..."
-                    value={qrInput}
-                    onChange={(e) => setQrInput(e.target.value)}
-                    disabled={qrChecking}
-                  />
-                  <button
-                    type="submit"
-                    className={styles.qrVerifyBtn}
-                    disabled={qrChecking}
-                  >
-                    {qrChecking ? "Verificando..." : "Verificar QR"}
-                  </button>
-                </form>
+                {isBoxComplete ? (
+                  <div className={styles.qrFeedbackSuccess}>
+                    ✓ Caja completa — no se permiten más escaneos.
+                  </div>
+                ) : (
+                  <form className={styles.qrVerifyForm} onSubmit={handleVerifyQr}>
+                    <input
+                      ref={qrInputRef}
+                      type="text"
+                      inputMode="none"
+                      className={styles.qrVerifyInput}
+                      placeholder="Escanea el QR para validar"
+                      value={qrInput}
+                      onChange={(e) => setQrInput(e.target.value)}
+                      disabled={qrChecking}
+                    />
+                    <button
+                      type="submit"
+                      className={styles.qrVerifyBtn}
+                      disabled={qrChecking}
+                    >
+                      {qrChecking ? "Verificando..." : "Verificar QR"}
+                    </button>
+                  </form>
+                )}
 
                 {qrFeedback && (
                   <div
@@ -1250,15 +1265,6 @@ export default function Home() {
               </div>
 
               {renderResultContent(modalData, new Set(verifiedCodes))}
-
-              <details className={styles.rawDetails}>
-                <summary>Ver respuesta JSON completa</summary>
-                <pre className={styles.rawPre}>
-                  {typeof modalData === "string"
-                    ? modalData
-                    : JSON.stringify(modalData, null, 2)}
-                </pre>
-              </details>
             </div>
 
             <div className={styles.modalFooter}>
@@ -1287,18 +1293,7 @@ export default function Home() {
         >
           <div className={styles.boxCompleteContent}>
             <div className={styles.boxCompleteIcon} aria-hidden="true">
-              <svg
-                width="72"
-                height="72"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <polyline points="20 6 9 17 4 12" />
-              </svg>
+              <CheckIcon sx={{ fontSize: 72 }} />
             </div>
             <h2 className={styles.boxCompleteTitle}>CAJA COMPLETA</h2>
             <p className={styles.boxCompleteSub}>
